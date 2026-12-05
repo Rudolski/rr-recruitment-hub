@@ -13,7 +13,7 @@ import {
   thead,
   tr,
 } from "@/components/ui";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateNumeric } from "@/lib/format";
 import { getSessionContext } from "@/utils/supabase/auth";
 import type { Client, ClientNote, Contact, Vacancy } from "@/lib/types";
 import { toggleFollowUp } from "./notes-actions";
@@ -67,8 +67,8 @@ export async function KlantenList({
   const sp = await searchParams;
   const isActief = scope === "actief";
   const allowedSort = isActief
-    ? ["name", "contact", "vacancies", "followup"]
-    : ["name", "status"];
+    ? ["name", "contact", "vacancies", "followup", "last_contact"]
+    : ["name", "status", "last_contact"];
   const { sort, dir } = readSort(sp, allowedSort, "name");
 
   const { data: clients, error } = await supabase
@@ -157,6 +157,9 @@ export async function KlantenList({
         break;
       case "status":
         cmp = cmpText(a.status, b.status);
+        break;
+      case "last_contact":
+        cmp = cmpText(a.last_contact_at, b.last_contact_at);
         break;
       default:
         cmp = cmpText(a.name, b.name);
@@ -310,6 +313,12 @@ export async function KlantenList({
                     )}
                   </>
                 )}
+                <p className="mt-1 text-xs text-zinc-500">
+                  Laatste contact:{" "}
+                  <span className="tabular-nums">
+                    {formatDateNumeric(client.last_contact_at)}
+                  </span>
+                </p>
               </li>
             );
           })}
@@ -348,6 +357,11 @@ export async function KlantenList({
                     {...headerProps}
                   />
                 )}
+                <SortHeader
+                  label="Laatste contact"
+                  columnKey="last_contact"
+                  {...headerProps}
+                />
               </tr>
             </thead>
             <tbody className={tbody}>
@@ -432,6 +446,11 @@ export async function KlantenList({
                         <ClientStatusBadge status={client.status} />
                       </td>
                     )}
+                    <td
+                      className={`${td} whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400`}
+                    >
+                      {formatDateNumeric(client.last_contact_at)}
+                    </td>
                   </tr>
                 );
               })}

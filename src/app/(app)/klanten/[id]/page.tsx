@@ -8,17 +8,25 @@ import {
   VacancyStatusBadge,
 } from "@/components/status-badge";
 import { btnDanger, inputClass } from "@/components/ui";
-import { eur, eur2, formatDate } from "@/lib/format";
+import {
+  eur,
+  eur2,
+  formatDate,
+  formatDateNumeric,
+  formatDateTimeNumeric,
+} from "@/lib/format";
 import { splitOmzet } from "@/lib/omzet";
 import { getSessionContext } from "@/utils/supabase/auth";
 import {
   CLIENT_STATUSES,
   CLIENT_STATUS_LABELS,
+  CONTACT_MOMENT_KIND_LABELS,
   FEE_AGREEMENT_TYPE_LABELS,
   type AcquisitieLead,
   type Client,
   type ClientNote,
   type Contact,
+  type ContactMoment,
   type FeeAgreement,
   type Invoice,
   type Placement,
@@ -31,6 +39,9 @@ export const metadata = { title: "Klant · RR Recruitment Hub" };
 
 const sectionTitle = "text-sm font-semibold text-zinc-900 dark:text-zinc-50";
 const addLink = "text-sm text-terra underline hover:text-terra-dark";
+// Maximaal aantal contactmomenten op de tijdlijn.
+const TIMELINE_LIMIT = 100;
+
 const rowCard =
   "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800";
 
@@ -57,6 +68,7 @@ export default async function KlantDetailPage({
     { data: placements },
     { data: invoices },
     { data: sourceLead },
+    { data: moments, error: momentsError },
   ] = await Promise.all([
     supabase
       .from("contacts")
@@ -99,7 +111,16 @@ export default async function KlantDetailPage({
       .select("linkedin_url, note, created_at")
       .eq("converted_client_id", id)
       .maybeSingle<Pick<AcquisitieLead, "linkedin_url" | "note" | "created_at">>(),
+    supabase
+      .from("contact_moments")
+      .select("*")
+      .eq("client_id", id)
+      .order("occurred_at", { ascending: false })
+      .limit(TIMELINE_LIMIT)
+      .returns<ContactMoment[]>(),
   ]);
+
+  const contactName = new Map((contacts ?? []).map((c) => [c.id, c.name]));
 
   const vacancyTitle = new Map((vacancies ?? []).map((v) => [v.id, v.title]));
   const omzet = splitOmzet(invoices ?? []);
@@ -149,6 +170,13 @@ export default async function KlantDetailPage({
         )}
       </div>
 
+      <p className="mt-2 text-sm text-zinc-500">
+        Laatste contact:{" "}
+        <span className="tabular-nums text-zinc-700 dark:text-zinc-300">
+          {formatDateNumeric(client.last_contact_at)}
+        </span>
+      </p>
+
       {sourceLead?.linkedin_url && (
         <p className="mt-2 text-xs text-zinc-500">
           Ontstaan vanuit de LinkedIn-bewaarlijst ({formatDate(sourceLead.created_at)}):{" "}
@@ -168,6 +196,69 @@ export default async function KlantDetailPage({
       <section className="mt-6">
         <h2 className={`${sectionTitle} mb-3`}>Notities &amp; opvolging</h2>
         <ClientNotes notes={notes ?? []} clientId={client.id} />
+      </section>
+
+      {/* Tijdlijn contactmomenten, nieuwste bovenaan */}
+      <section className="mt-8">
+        <h2 className={sectionTitle}>
+          Tijdlijn
+          {moments && moments.length > 0 && (
+            <span className="ml-2 text-xs font-normal text-zinc-400">
+              {moments.length === TIMELINE_LIMIT
+                ? `laatste ${TIMELINE_LIMIT} contactmomenten`
+                : `${moments.length} contactmoment${moments.length === 1 ? "" : "en"}`}
+            </span>
+          )}
+        </h2>
+        {momentsError ? (
+          <p className="mt-2 text-sm text-red-600">
+            Tijdlijn laden mislukt: {momentsError.message}
+          </p>
+        ) : !moments || moments.length === 0 ? (
+          <p className="mt-2 text-sm text-zinc-500">
+            Nog geen contactmomenten.
+          </p>
+        ) : (
+          <ol className="mt-3 border-l border-zinc-200 dark:border-zinc-800">
+            {moments.map((m) => {
+              const person = m.contact_id
+                ? contactName.get(m.contact_id)
+                : undefined;
+              return (
+                <li key={m.id} className="relative pb-4 pl-4 last:pb-0">
+                  <span
+                    aria-hidden
+                    className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-terra dark:border-zinc-950"
+                  />
+                  <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-zinc-500">
+                    <time
+                      dateTime={m.occurred_at}
+                      className="tabular-nums text-zinc-700 dark:text-zinc-300"
+                    >
+                      {formatDateTimeNumeric(m.occurred_at)}
+                    </time>
+                    <span>
+                      {CONTACT_MOMENT_KIND_LABELS[m.kind] ?? m.kind}
+                    </span>
+                    {person && m.contact_id && (
+                      <Link
+                        href={`/contactpersonen/${m.contact_id}`}
+                        className="hover:underline"
+                      >
+                        · {person}
+                      </Link>
+                    )}
+                  </div>
+                  {m.subject && (
+                    <p className="mt-0.5 text-sm text-zinc-800 dark:text-zinc-200">
+                      {m.subject}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </section>
 
       {/* Omzet */}
@@ -257,6 +348,9 @@ export default async function KlantDetailPage({
                 </Link>
                 <span className="text-zinc-500">
                   {c.role ?? ""} {c.email ? `· ${c.email}` : ""}
+                  <span className="ml-2 tabular-nums text-xs text-zinc-400">
+                    laatste contact {formatDateNumeric(c.last_contact_at)}
+                  </span>
                 </span>
               </li>
             ))}

@@ -9,6 +9,18 @@ type Tables = Database["public"]["Tables"];
 export type Client = Tables["clients"]["Row"];
 export type Contact = Tables["contacts"]["Row"];
 export type ClientNote = Tables["client_notes"]["Row"];
+export type ContactMoment = Tables["contact_moments"]["Row"];
+
+/** Soorten contactmoment (check-constraint op contact_moments.kind). */
+export const CONTACT_MOMENT_KIND_LABELS: Record<string, string> = {
+  mail_in: "Mail ontvangen",
+  mail_uit: "Mail verstuurd",
+  gesprek: "Gesprek",
+  telefoon: "Telefoon",
+  teams: "Teams",
+  linkedin: "LinkedIn",
+  overig: "Overig",
+};
 export type Vacancy = Tables["vacancies"]["Row"];
 export type Placement = Tables["placements"]["Row"];
 export type Invoice = Tables["invoices"]["Row"];

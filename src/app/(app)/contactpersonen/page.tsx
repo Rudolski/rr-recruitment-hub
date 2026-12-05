@@ -12,6 +12,7 @@ import {
   thead,
   tr,
 } from "@/components/ui";
+import { formatDateNumeric } from "@/lib/format";
 import { getSessionContext } from "@/utils/supabase/auth";
 import type { Client, Contact } from "@/lib/types";
 
@@ -24,6 +25,7 @@ const SORT_KEYS = [
   "email",
   "phone",
   "primary",
+  "last_contact",
 ] as const;
 
 export default async function ContactpersonenPage({
@@ -81,6 +83,9 @@ export default async function ContactpersonenPage({
         break;
       case "primary":
         cmp = (a.is_primary ? 1 : 0) - (b.is_primary ? 1 : 0);
+        break;
+      case "last_contact":
+        cmp = cmpText(a.last_contact_at, b.last_contact_at);
         break;
       default:
         cmp = cmpText(a.name, b.name);
@@ -172,6 +177,12 @@ export default async function ContactpersonenPage({
                   </a>
                 )}
               </div>
+              <p className="mt-1 text-xs text-zinc-500">
+                Laatste contact:{" "}
+                <span className="tabular-nums">
+                  {formatDateNumeric(c.last_contact_at)}
+                </span>
+              </p>
             </li>
           ))}
         </ul>
@@ -195,6 +206,11 @@ export default async function ContactpersonenPage({
                 <SortHeader
                   label="Primair"
                   columnKey="primary"
+                  {...headerProps}
+                />
+                <SortHeader
+                  label="Laatste contact"
+                  columnKey="last_contact"
                   {...headerProps}
                 />
               </tr>
@@ -238,6 +254,11 @@ export default async function ContactpersonenPage({
                     {c.phone ?? "—"}
                   </td>
                   <td className={td}>{c.is_primary ? "✓" : ""}</td>
+                  <td
+                    className={`${td} whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400`}
+                  >
+                    {formatDateNumeric(c.last_contact_at)}
+                  </td>
                 </tr>
               ))}
             </tbody>

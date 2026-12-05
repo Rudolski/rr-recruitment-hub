@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/page-header";
 import { btnDanger } from "@/components/ui";
+import { formatDateNumeric } from "@/lib/format";
 import { getSessionContext } from "@/utils/supabase/auth";
 import type { Contact } from "@/lib/types";
 import { ContactForm } from "../contact-form";
@@ -32,6 +33,12 @@ export default async function ContactpersoonDetailPage({
       <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
         {contact.name}
       </h1>
+      <p className="mt-1 text-sm text-zinc-500">
+        Laatste contact:{" "}
+        <span className="tabular-nums text-zinc-700 dark:text-zinc-300">
+          {formatDateNumeric(contact.last_contact_at)}
+        </span>
+      </p>
 
       <div className="mt-6">
         <ContactForm
