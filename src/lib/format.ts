@@ -53,6 +53,45 @@ export function formatDateTime(value: string | null | undefined): string {
   return dateTimeFmt.format(new Date(value));
 }
 
+// Vaste tijdzone: de server (Vercel) draait in UTC, anders kan een avondmail
+// op de verkeerde dag landen.
+const numericDateTimeFmt = new Intl.DateTimeFormat("nl-NL", {
+  timeZone: "Europe/Amsterdam",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function numericParts(value: string) {
+  const parts = Object.fromEntries(
+    numericDateTimeFmt
+      .formatToParts(new Date(value))
+      .map((p) => [p.type, p.value]),
+  );
+  return {
+    date: `${parts.day}-${parts.month}-${parts.year}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+}
+
+/** Datum als dd-mm-jjjj (Nederlandse tijd), bijv. "05-12-2026". */
+export function formatDateNumeric(value: string | null | undefined): string {
+  if (!value) return "—";
+  return numericParts(value).date;
+}
+
+/** Datum en tijd als dd-mm-jjjj uu:mm (Nederlandse tijd). */
+export function formatDateTimeNumeric(
+  value: string | null | undefined,
+): string {
+  if (!value) return "—";
+  const { date, time } = numericParts(value);
+  return `${date} ${time}`;
+}
+
 export function formatMonth(value: string | null | undefined): string {
   if (!value) return "—";
   return monthFmt.format(new Date(value));

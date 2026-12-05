@@ -56,6 +56,7 @@ export type Database = {
           account_owner_id: string | null;
           notes: string | null;
           onedrive_url: string | null;
+          last_contact_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -70,6 +71,7 @@ export type Database = {
           account_owner_id?: string | null;
           notes?: string | null;
           onedrive_url?: string | null;
+          last_contact_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -82,6 +84,7 @@ export type Database = {
           account_owner_id?: string | null;
           notes?: string | null;
           onedrive_url?: string | null;
+          last_contact_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -97,6 +100,7 @@ export type Database = {
           phone: string | null;
           is_primary: boolean;
           notes: string | null;
+          last_contact_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -109,6 +113,7 @@ export type Database = {
           phone?: string | null;
           is_primary?: boolean;
           notes?: string | null;
+          last_contact_at?: string | null;
           created_at?: string;
         };
         Update: {
@@ -119,6 +124,43 @@ export type Database = {
           phone?: string | null;
           is_primary?: boolean;
           notes?: string | null;
+          last_contact_at?: string | null;
+        };
+        Relationships: [];
+      };
+      contact_moments: {
+        Row: {
+          id: string;
+          organization_id: string;
+          client_id: string | null;
+          contact_id: string | null;
+          kind: string;
+          occurred_at: string;
+          subject: string | null;
+          source: string;
+          external_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          client_id?: string | null;
+          contact_id?: string | null;
+          kind?: string;
+          occurred_at: string;
+          subject?: string | null;
+          source?: string;
+          external_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          client_id?: string | null;
+          contact_id?: string | null;
+          kind?: string;
+          occurred_at?: string;
+          subject?: string | null;
+          source?: string;
+          external_id?: string | null;
         };
         Relationships: [];
       };
